@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Practice Log">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Daily Practice Log</title>
+<style>
+/* Layout idea: one calm column, day navigator on top, four tabs on the bottom edge, large tap targets for use mid-spike. */
+:root{
+  --bg:#eef2f1; --surface:#ffffff; --ink:#14282b; --muted:#566b6e; --line:#d3dedc;
+  --accent:#1c6b72; --accent-ink:#ffffff; --accent-soft:#dcedee;
+  --warn:#a84b14; --warn-soft:#f8e6d9; --good:#2c7a4b; --good-soft:#dff0e5;
+  --font-display:"Bricolage Grotesque",system-ui,sans-serif; --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a1c; --surface:#172426; --ink:#e4efee; --muted:#93a9ab; --line:#2a3b3d;
+    --accent:#5cc0c8; --accent-ink:#08191b; --accent-soft:#1c3a3d;
+    --warn:#f0935b; --warn-soft:#3a2417; --good:#6fcf97; --good-soft:#18331f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a1c; --surface:#172426; --ink:#e4efee; --muted:#93a9ab; --line:#2a3b3d;
+  --accent:#5cc0c8; --accent-ink:#08191b; --accent-soft:#1c3a3d;
+  --warn:#f0935b; --warn-soft:#3a2417; --good:#6fcf97; --good-soft:#18331f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--font-body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line)}
+.hrow{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.nav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:22px;line-height:1;cursor:pointer;flex:none}
+.nav:disabled{opacity:.35;cursor:default}
+.dates{flex:1;min-width:0;text-align:center}
+.dl{font:700 18px/1.2 var(--font-display)}
+.ds{font-size:13px;color:var(--muted)}
+.spiking{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--warn);color:#fff;font-weight:600;cursor:pointer}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .spiking{color:#1b0f07}}
+:root[data-theme="dark"] .spiking{color:#1b0f07}
+
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2{font-size:19px;line-height:1.2}
+h3{font-size:15px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.pad{padding:24px 4px}
+.link{background:none;border:0;color:var(--accent);font-weight:600;padding:8px;margin:-8px;cursor:pointer;min-height:44px}
+.tag{font-size:12px;font-weight:600;color:var(--warn);background:var(--warn-soft);padding:3px 9px;border-radius:99px}
+
+label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input[type=text],input[type=time],textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;min-height:48px}
+textarea{resize:vertical;min-height:84px}
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left;line-height:1.2}
+input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+.field{display:flex;flex-direction:column;min-width:0}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+.check input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+
+.scale{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.scale button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.scale button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.scale .clr{font-size:13px;font-weight:500;color:var(--muted)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.chip{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.seg button.on,.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+
+ul.facts{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.sentence{margin:0;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-weight:600}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.pacer{display:flex;align-items:center;gap:16px}
+.orbwrap{width:96px;height:96px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--accent-soft)}
+.orb{width:84px;height:84px;border-radius:50%;background:var(--accent);transform:scale(.55)}
+.ptext{font-weight:600}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--bg);border-radius:12px;padding:12px 8px;text-align:center}
+.tile b{display:block;font:700 26px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--muted)}
+
+.spike{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.spike .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.spike .acts{display:flex;gap:4px}
+.spike .acts .link{margin:0;padding:8px 10px}
+.danger{color:var(--warn)}
+
+.bars{display:flex;align-items:flex-end;gap:4px;height:84px;border-bottom:1px solid var(--line)}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar i{display:block;width:100%;max-width:22px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.bar i.zero{background:var(--line)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.day{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.day b{font-family:var(--font-display)}
+.day .meta{font-size:14px;color:var(--muted)}
+
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+#tabs button{position:relative;min-height:60px;background:none;border:0;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+#tabs button[aria-selected="true"]{color:var(--accent)}
+#tabs button[aria-selected="true"]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+#tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-left:5px;vertical-align:middle}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <button class="nav" id="prev" type="button" aria-label="Previous day">&#8249;</button>
+    <div class="dates"><div class="dl" id="dl">Today</div><div class="ds" id="ds">Loading</div></div>
+    <button class="nav" id="next" type="button" aria-label="Next day">&#8250;</button>
+    <button class="spiking" id="spiking" type="button">Spiking?</button>
+  </div>
+</header>
+<main id="main"></main>
+<nav id="tabs" aria-label="Sections"><div class="in" role="tablist">
+  <button type="button" role="tab" data-tab="check" id="t-check">Check-in</button>
+  <button type="button" role="tab" data-tab="spikes" id="t-spikes">Spikes</button>
+  <button type="button" role="tab" data-tab="evening" id="t-evening">Evening</button>
+  <button type="button" role="tab" data-tab="history" id="t-history">History</button>
+</div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var DEFAULT_FACTS="She has been open, kind, and affectionate with me.\nI have no evidence of anything else.\nA possibility is not evidence. I will park it until tomorrow.\nThis is an anxiety spike. It peaks and fades if I don't scan, question, or withdraw.";
+var DEFAULT_SENTENCE="I'm anxious, it's not about you, I'm staying.";
+var URGES=["Scan her","Question her","Withdraw","Other"];
+
+var pad=function(n){return String(n).padStart(2,"0")};
+var ymd=function(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+var parse=function(s){var p=s.split("-").map(Number);return new Date(p[0],p[1]-1,p[2])};
+var todayStr=function(){return ymd(new Date())};
+var nowHM=function(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+var addDays=function(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+var fmtLong=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"short",day:"numeric"});
+var fmtShort=new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"});
+var fmtTiny=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var clone=function(o){return JSON.parse(JSON.stringify(o))};
+var $=function(id){return document.getElementById(id)};
+
+function blankDay(date){return {kind:"day",date:date,morning:{read:false,slept:false,ate:false,caffeine:false,baseline:null,intention:""},spikes:[],evening:{now:null,sentence:"",well:"",next:"",therapy:""},morningAt:null,eveningAt:null,deleted:[],updatedAt:null}}
+function normalize(d,date){var b=blankDay(date);if(!d)return b;return {kind:"day",date:date,morning:Object.assign(b.morning,d.morning||{}),spikes:Array.isArray(d.spikes)?d.spikes:[],evening:Object.assign(b.evening,d.evening||{}),morningAt:d.morningAt||null,eveningAt:d.eveningAt||null,deleted:Array.isArray(d.deleted)?d.deleted:[],updatedAt:d.updatedAt||null}}
+function blankForm(){return {id:null,time:"",trigger:"",thought:"",urge:[],did:"",outcome:"",before:null,after:null}}
+
+var S={date:todayStr(),follow:true,tab:"check",day:null,loading:true,slow:false,form:blankForm(),fx:{editing:false,facts:"",sentence:""},facts:DEFAULT_FACTS,sentence:DEFAULT_SENTENCE,hist:null,histLoading:false,status:"",pendingDel:null,bk:{text:"",msg:""}};
+
+/* ---------- storage: this device only (localStorage). Nothing is sent anywhere. ---------- */
+var store={mode:"local",ok:true,mem:{},
+  init:function(){return Promise.resolve()},
+  lget:function(k){try{var v=localStorage.getItem("dpl:"+k);if(v)return JSON.parse(v)}catch(e){}return this.mem[k]||null},
+  lset:function(k,v){this.mem[k]=v;try{localStorage.setItem("dpl:"+k,JSON.stringify(v));this.ok=true;return true}catch(e){this.ok=false;return false}},
+  get:async function(key){return this.lget(key)},
+  set:async function(key,val){if(!this.lset(key,val))throw new Error("local save failed")},
+  list:async function(){
+    var out=[],seen={};
+    try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("dpl:day-")===0){var v=JSON.parse(localStorage.getItem(k));if(v&&v.date){out.push(v);seen[v.date]=1}}}}catch(e){}
+    var self=this;Object.keys(this.mem).forEach(function(k){var v=self.mem[k];if(k.indexOf("day-")===0&&v&&v.date&&!seen[v.date])out.push(v)});
+    out.sort(function(a,b){return a.date<b.date?1:-1});return out;
+  }
+};
+
+/* ---------- saving ---------- */
+var saveTimer=null,saving=Promise.resolve(),dirty=false,seq={};
+function savedText(){return store.ok?"Saved on this device":"Can't save on this device"}
+function setStatus(s){S.status=s;renderHeader()}
+function touch(delay){dirty=true;setStatus("Saving…");clearTimeout(saveTimer);saveTimer=setTimeout(flush,delay==null?700:delay)}
+function flush(){
+  clearTimeout(saveTimer);
+  if(!dirty||!S.day)return saving;
+  dirty=false;
+  var snap=clone(S.day);snap.updatedAt=new Date().toISOString();
+  S.day.updatedAt=snap.updatedAt;
+  var my=seq[snap.date]=(seq[snap.date]||0)+1;
+  var attempt=function(){
+    return saving=saving.then(async function(){
+      var cur=await store.get("day-"+snap.date);
+      var merged=mergeDay(cur?normalize(cur,snap.date):null,snap);
+      merged.updatedAt=snap.updatedAt;
+      await store.set("day-"+snap.date,merged);
+      return merged;
+    }).then(function(merged){
+      if(S.day&&S.day.date===merged.date&&!dirty){
+        var a=S.day.spikes.map(function(x){return x.id}).join(),b=merged.spikes.map(function(x){return x.id}).join();
+        if(a!==b||S.day.morningAt!==merged.morningAt||S.day.eveningAt!==merged.eveningAt){S.day=merged;renderMain();renderTabs()}
+      }
+      if(seq[snap.date]===my&&!dirty)setStatus(savedText());
+    },function(){
+      if(seq[snap.date]===my){setStatus("Not saved, retrying");setTimeout(function(){if(seq[snap.date]===my)attempt()},4000)}
+    });
+  };
+  return attempt();
+}
+function mergeDay(cur,mine){
+  if(!cur)return mine;
+  var del={};(cur.deleted||[]).concat(mine.deleted||[]).forEach(function(i){del[i]=1});
+  var by={};
+  cur.spikes.forEach(function(x){by[x.id]=x});
+  mine.spikes.forEach(function(x){var o=by[x.id];if(!o||(x.m||"")>=(o.m||""))by[x.id]=x});
+  var spikes=Object.keys(by).map(function(k){return by[k]}).filter(function(x){return !del[x.id]});
+  spikes.sort(function(x,y){return x.time<y.time?-1:x.time>y.time?1:(x.id<y.id?-1:1)});
+  var mNew=(cur.morningAt||"")>(mine.morningAt||""),eNew=(cur.eveningAt||"")>(mine.eveningAt||"");
+  return {kind:"day",date:mine.date,morning:mNew?cur.morning:mine.morning,morningAt:mNew?cur.morningAt:mine.morningAt,evening:eNew?cur.evening:mine.evening,eveningAt:eNew?cur.eveningAt:mine.eveningAt,spikes:spikes,deleted:Object.keys(del).slice(-200),updatedAt:mine.updatedAt};
+}
+async function flushNow(){clearTimeout(saveTimer);await flush();await saving}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"){flush()}else{checkRollover();refresh()}});
+window.addEventListener("pagehide",function(){flush()});
+
+/* ---------- loading ---------- */
+async function loadDay(date){
+  S.loading=true;S.day=null;render();
+  try{
+    var d=await store.get("day-"+date);
+    if(S.date!==date)return;
+    S.day=normalize(d,date);
+  }catch(e){
+    if(S.date!==date)return;
+    S.day=normalize(null,date);setStatus("Could not load, showing a blank day");
+  }
+  S.loading=false;setStatus(savedText());render();
+}
+async function loadSettings(){
+  try{
+    var s=await store.get("settings");
+    if(s){if(typeof s.facts==="string"&&s.facts.trim())S.facts=s.facts;if(typeof s.sentence==="string"&&s.sentence.trim())S.sentence=s.sentence}
+    renderMain();
+  }catch(e){}
+}
+async function loadHist(){
+  S.histLoading=true;renderMain();
+  try{await flushNow();S.hist=await store.list()}catch(e){S.hist=[]}
+  S.histLoading=false;if(S.tab==="history")renderMain();
+}
+async function gotoDate(d,tab){
+  await flushNow();
+  S.date=d;S.follow=(d===todayStr());if(tab)S.tab=tab;
+  S.form=blankForm();S.pendingDel=null;S.fx.editing=false;stopPacer();
+  window.scrollTo(0,0);
+  await loadDay(d);
+}
+async function refresh(){
+  if(dirty||!S.day||S.loading)return;
+  var date=S.date;
+  var cur=await store.get("day-"+date);
+  if(!cur||S.date!==date||dirty)return;
+  var n=normalize(cur,date);
+  if(JSON.stringify(n)===JSON.stringify(S.day))return;
+  var ae=document.activeElement;
+  if(ae&&ae.closest&&ae.closest("#main")&&/INPUT|TEXTAREA/.test(ae.tagName))return;
+  S.day=n;renderMain();renderTabs();
+}
+window.addEventListener("storage",function(e){if(e.key==="dpl:day-"+S.date)refresh()});
+function checkRollover(){if(S.follow&&S.date!==todayStr())gotoDate(todayStr())}
+setInterval(checkRollover,60000);
+
+/* ---------- helpers ---------- */
+function setPath(path,val){
+  var parts=path.split(".");var o=(parts[0]==="form"||parts[0]==="fx"||parts[0]==="bk")?S:S.day;
+  for(var i=0;i<parts.length-1;i++)o=o[parts[i]];
+  o[parts[parts.length-1]]=val;
+  if(S.day&&parts[0]==="morning")S.day.morningAt=new Date().toISOString();
+  if(S.day&&parts[0]==="evening")S.day.eveningAt=new Date().toISOString();
+}
+function isDayPath(p){return p.indexOf("form.")!==0&&p.indexOf("fx.")!==0&&p.indexOf("bk.")!==0}
+function stats(d){
+  var sp=d.spikes||[];var n=sp.length;
+  var res=sp.filter(function(s){return s.outcome==="resisted"}).length;
+  var b=sp.map(function(s){return s.before}).filter(function(v){return typeof v==="number"});
+  var peak=b.length?b.reduce(function(a,c){return a+c},0)/b.length:null;
+  return {n:n,res:res,peak:peak};
+}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove("show")},2200)}
+function rel(date){var t=todayStr();if(date===t)return "Today";if(date===addDays(t,-1))return "Yesterday";return ""}
+
+var scale=function(path,val){
+  var cells="";for(var n=0;n<=10;n++)cells+='<button type="button" data-scale="'+path+'" data-v="'+n+'" class="'+(val===n?"on":"")+'" aria-pressed="'+(val===n)+'">'+n+'</button>';
+  return '<div class="scale" role="group" aria-label="Rate from 0 to 10">'+cells+'<button type="button" class="clr" data-scale="'+path+'" data-v="">Clear</button></div>';
+};
+var seg=function(path,val,opts){
+  return '<div class="seg" role="group">'+opts.map(function(o){return '<button type="button" data-seg="'+path+'" data-v="'+o[0]+'" class="'+(val===o[0]?"on":"")+'" aria-pressed="'+(val===o[0])+'">'+o[1]+'</button>'}).join("")+'</div>';
+};
+
+/* ---------- breathing pacer ---------- */
+var pacer=null;
+function pel(){return {o:$("orb"),t:$("ptext"),b:$("pbtn")}}
+function stopPacer(msg){
+  if(pacer){clearTimeout(pacer.t);pacer=null}
+  var e=pel();
+  if(e.o){e.o.style.transition="none";e.o.style.transform="scale(.55)"}
+  if(e.t)e.t.textContent=msg||"Ready when you are";
+  if(e.b)e.b.textContent="Start breathing";
+}
+function startPacer(){
+  var e=pel();if(!e.o)return;
+  e.b.textContent="Stop";var cycles=0;pacer={t:null};
+  function inhale(){var x=pel();if(!pacer||!x.o){pacer=null;return}
+    x.t.textContent="Breathe in";x.o.style.transition="transform 4s ease-in-out";x.o.style.transform="scale(1)";pacer.t=setTimeout(exhale,4000)}
+  function exhale(){var x=pel();if(!pacer||!x.o){pacer=null;return}
+    x.t.textContent="Slowly out";x.o.style.transition="transform 6s ease-in-out";x.o.style.transform="scale(.55)";
+    pacer.t=setTimeout(function(){cycles++;if(cycles>=12)stopPacer("Done. Notice how you feel.");else inhale()},6000)}
+  inhale();
+}
+
+/* ---------- views ---------- */
+function factsBlock(){
+  if(S.fx.editing){
+    return '<div class="field"><label class="l" for="fx-facts">Facts, one per line</label><textarea id="fx-facts" data-bind="fx.facts" rows="6">'+esc(S.fx.facts)+'</textarea></div>'+
+      '<div class="field"><label class="l" for="fx-sentence">My one sentence</label><input type="text" id="fx-sentence" data-bind="fx.sentence" value="'+esc(S.fx.sentence)+'" autocomplete="off"></div>'+
+      '<div class="row"><button class="btn primary" type="button" data-act="savefacts">Save</button><button class="btn" type="button" data-act="cancelfacts">Cancel</button></div>';
+  }
+  var lines=S.facts.split("\n").map(function(s){return s.trim()}).filter(Boolean);
+  return '<ul class="facts">'+lines.map(function(l){return "<li>"+esc(l)+"</li>"}).join("")+'</ul><p class="sentence">Say: &ldquo;'+esc(S.sentence)+'&rdquo;</p>';
+}
+function viewCheck(){
+  var m=S.day.morning;
+  var cb=function(k,t){return '<label class="check"><input type="checkbox" data-check="morning.'+k+'" id="m-'+k+'"'+(m[k]?" checked":"")+'><span>'+t+'</span></label>'};
+  return '<section class="card"><div class="card-h"><h2>My facts note</h2>'+(S.fx.editing?"":'<button class="link" type="button" data-act="editfacts">Edit</button>')+'</div>'+factsBlock()+'</section>'+
+  '<section class="card"><h2>Before I start</h2>'+cb("read","I read my facts note")+cb("slept","I slept enough")+cb("ate","I have eaten")+cb("caffeine","I kept caffeine low")+'</section>'+
+  '<section class="card"><h2>Anxiety right now</h2><p class="muted small" style="margin:0">0 is calm, 10 is the worst I have felt.</p>'+scale("morning.baseline",m.baseline)+'</section>'+
+  '<section class="card"><div class="field"><label class="l" for="m-intention">Today, when a spike hits, I will&hellip;</label><input type="text" id="m-intention" data-bind="morning.intention" value="'+esc(m.intention)+'" placeholder="say my sentence, then take 10 minutes" autocomplete="off"></div></section>';
+}
+function spikeCard(s){
+  var out={resisted:["Resisted the urge","good"],partly:["Partly resisted","warn"],acted:["Acted on it","warn"]}[s.outcome];
+  var change=(typeof s.before==="number")?(s.before+(typeof s.after==="number"?" → "+s.after:" → ?")):"";
+  var del=S.pendingDel===s.id;
+  return '<div class="spike"><div class="top"><b>'+esc(s.time||"")+'</b><span class="acts"><button class="link" type="button" data-act="editspike" data-id="'+esc(s.id)+'">Edit</button><button class="link danger" type="button" data-act="delspike" data-id="'+esc(s.id)+'">'+(del?"Tap again to delete":"Delete")+'</button></span></div>'+
+    (s.trigger?'<div><span class="muted small">Trigger</span><br>'+esc(s.trigger)+'</div>':"")+
+    (s.thought?'<div><span class="muted small">Thought</span><br>'+esc(s.thought)+'</div>':"")+
+    (s.did?'<div><span class="muted small">What I did</span><br>'+esc(s.did)+'</div>':"")+
+    '<div class="row">'+(s.urge&&s.urge.length?s.urge.map(function(u){return '<span class="pill">'+esc(u)+'</span>'}).join(""):"")+(out?'<span class="pill '+out[1]+'">'+out[0]+'</span>':"")+(change?'<span class="pill">Anxiety '+change+'</span>':"")+'</div></div>';
+}
+function viewSpikes(){
+  var f=S.form;var isToday=S.date===todayStr();
+  var calm='<section class="card"><div class="card-h"><h2>Right now</h2><span class="tag">Spike plan</span></div>'+factsBlock()+
+    '<ol class="steps"><li>Breathe: in for 4, out for 6.</li><li>No scanning, questioning, or going quiet. Wait 10 minutes.</li><li>Then write it down below.</li></ol>'+
+    '<div class="pacer"><div class="orbwrap"><div class="orb" id="orb"></div></div><div><div class="ptext" id="ptext">Ready when you are</div><button class="btn" id="pbtn" type="button" data-act="pacer" style="margin-top:8px">Start breathing</button></div></div>'+
+    (S.fx.editing?"":'<div><button class="link" type="button" data-act="editfacts">Edit facts and sentence</button></div>')+'</section>';
+  var chips=URGES.map(function(u){var on=f.urge.indexOf(u)>-1;return '<button type="button" class="chip'+(on?" on":"")+'" data-chip="'+esc(u)+'" aria-pressed="'+on+'">'+esc(u)+'</button>'}).join("");
+  var form='<section class="card" id="spikeform"><h2>'+(f.id?"Edit this spike":"Log a spike")+'</h2>'+
+    '<div class="field"><label class="l" for="f-time">Time</label><input type="time" id="f-time" data-bind="form.time" value="'+esc(f.time)+'"><span class="muted small" style="margin-top:4px">Leave blank to use the time you save.</span></div>'+
+    '<div class="field"><label class="l" for="f-trigger">What set it off?</label><input type="text" id="f-trigger" data-bind="form.trigger" value="'+esc(f.trigger)+'" autocomplete="off"></div>'+
+    '<div class="field"><label class="l" for="f-thought">The thought</label><input type="text" id="f-thought" data-bind="form.thought" value="'+esc(f.thought)+'" placeholder="I\'m having the thought that&hellip;" autocomplete="off"></div>'+
+    '<div class="field"><span class="l">The urge</span><div class="chips">'+chips+'</div></div>'+
+    '<div class="field"><label class="l" for="f-did">What I did</label><input type="text" id="f-did" data-bind="form.did" value="'+esc(f.did)+'" autocomplete="off"></div>'+
+    '<div class="field"><span class="l">Did I act on the urge?</span>'+seg("form.outcome",f.outcome,[["resisted","Resisted"],["partly","Partly"],["acted","Acted on it"]])+'</div>'+
+    '<div class="field"><span class="l">Anxiety at its peak (0-10)</span>'+scale("form.before",f.before)+'</div>'+
+    '<div class="field"><span class="l">Anxiety after it passed (fill in later)</span>'+scale("form.after",f.after)+'</div>'+
+    '<div class="row"><button class="btn primary" type="button" data-act="savespike">'+(f.id?"Update spike":"Save spike")+'</button>'+(f.id?'<button class="btn" type="button" data-act="cancelspike">Cancel</button>':"")+'</div></section>';
+  var list=S.day.spikes.length?'<section class="card"><h2>'+(isToday?"Today's spikes":"Spikes this day")+' ('+S.day.spikes.length+')</h2>'+S.day.spikes.map(spikeCard).join("")+'</section>':"";
+  return calm+form+list;
+}
+function viewEvening(){
+  var e=S.day.evening;var st=stats(S.day);
+  var tiles='<div class="tiles"><div class="tile"><b>'+st.n+'</b><span>Spikes</span></div><div class="tile"><b>'+st.res+(st.n?'<small style="font-size:14px;color:var(--muted)"> / '+st.n+'</small>':"")+'</b><span>Urges resisted</span></div><div class="tile"><b>'+(st.peak==null?"–":st.peak.toFixed(1))+'</b><span>Average peak</span></div></div>';
+  var ta=function(k,label,ph){return '<div class="field"><label class="l" for="e-'+k+'">'+label+'</label><textarea id="e-'+k+'" data-bind="evening.'+k+'" placeholder="'+ph+'">'+esc(e[k])+'</textarea></div>'};
+  return '<section class="card"><h2>How today went</h2>'+tiles+'</section>'+
+  '<section class="card"><div class="field"><span class="l">Anxiety right now (0-10)</span>'+scale("evening.now",e.now)+'</div></section>'+
+  '<section class="card"><div class="field"><span class="l">Did I say my sentence instead of going quiet?</span>'+seg("evening.sentence",e.sentence,[["yes","Yes"],["no","No"],["na","Did not need to"]])+'</div>'+
+  ta("well","One thing I did well","")+ta("next","One thing to try next time","")+ta("therapy","One example to bring to therapy","")+'</section>';
+}
+function viewHistoryBase(){
+  if(S.histLoading&&!S.hist)return '<p class="muted pad">Loading your days&hellip;</p>';
+  var map={};(S.hist||[]).forEach(function(d){map[d.date]=d});
+  if(S.day){map[S.day.date]=S.day}
+  var days=Object.keys(map).sort().reverse();
+  var t=todayStr();var counts=[];
+  for(var i=13;i>=0;i--){var ds=addDays(t,-i);counts.push({d:ds,n:map[ds]?(map[ds].spikes||[]).length:0})}
+  var max=Math.max.apply(null,counts.map(function(c){return c.n}).concat([1]));
+  var w1=0,w0=0,r1=0;
+  counts.forEach(function(c,idx){if(idx>=7){w1+=c.n;if(map[c.d])r1+=stats(map[c.d]).res}else w0+=c.n});
+  var bars='<div class="bars" role="img" aria-label="Spikes per day for the last 14 days">'+counts.map(function(c){return '<div class="bar">'+(c.n?'<span>'+c.n+'</span>':"")+'<i class="'+(c.n?"":"zero")+'" style="height:'+(c.n?Math.max(8,Math.round(c.n/max*62)):2)+'px"></i></div>'}).join("")+'</div><div class="axis"><span>'+fmtTiny.format(parse(counts[0].d))+'</span><span>'+fmtTiny.format(parse(counts[13].d))+'</span></div>';
+  var chart='<section class="card"><h2>Spikes per day</h2><p class="muted small" style="margin:0">Last 7 days: '+w1+' '+(w1===1?"spike":"spikes")+(w1?', '+r1+' resisted':"")+'. The 7 days before: '+w0+'.</p>'+bars+'</section>';
+  if(!days.length)return chart+'<p class="muted pad">Your days will show up here.</p>';
+  var rows=days.map(function(ds){
+    var d=map[ds];var s=stats(d);var m=d.morning||{},e=d.evening||{};
+    var bits=[];
+    bits.push(s.n+" "+(s.n===1?"spike":"spikes"));
+    if(s.n)bits.push(s.res+" resisted");
+    if(s.peak!=null)bits.push("peak "+s.peak.toFixed(1));
+    if(typeof m.baseline==="number"||typeof e.now==="number")bits.push("morning "+(typeof m.baseline==="number"?m.baseline:"–")+", evening "+(typeof e.now==="number"?e.now:"–"));
+    var r=rel(ds);
+    return '<button type="button" class="day" data-act="openday" data-date="'+ds+'"><b>'+fmtShort.format(parse(ds))+(r?" · "+r:"")+'</b><div class="meta">'+esc(bits.join(" · "))+'</div></button>';
+  }).join("");
+  return chart+'<h3 class="muted" style="margin:6px 2px 0">All days</h3>'+rows;
+}
+
+function backupCard(){
+  return '<section class="card"><h2>Backup</h2><p class="muted small" style="margin:0">Everything stays on this device. Nothing is sent to your account or the cloud. Browsers can clear saved site data, so copy a backup now and then and keep it somewhere you trust.</p>'+
+  '<div class="row"><button class="btn" type="button" data-act="copybackup">Copy backup</button><button class="btn" type="button" data-act="restorebackup">Restore from text</button></div>'+
+  '<div class="field"><label class="l" for="bk-text">Backup text</label><textarea id="bk-text" data-bind="bk.text" placeholder="A copied backup appears here. To restore, paste a backup here and tap Restore." spellcheck="false">'+esc(S.bk.text)+'</textarea></div>'+
+  (S.bk.msg?'<p class="small" style="margin:0">'+esc(S.bk.msg)+'</p>':"")+'</section>';
+}
+function viewHistory(){return viewHistoryBase()+backupCard()}
+
+/* ---------- rendering ---------- */
+function renderHeader(){
+  var t=todayStr();
+  $("dl").textContent=fmtLong.format(parse(S.date));
+  var r=rel(S.date);
+  $("ds").textContent=(r?r+" · ":"")+(S.status||"");
+  $("next").disabled=S.date>=t;
+}
+function dayHasCheck(d){var m=d.morning;return m.read||m.slept||m.ate||m.caffeine||typeof m.baseline==="number"||!!m.intention}
+function dayHasEve(d){var e=d.evening;return typeof e.now==="number"||!!(e.sentence||e.well||e.next||e.therapy)}
+function renderTabs(){
+  ["check","spikes","evening","history"].forEach(function(k){
+    var b=$("t-"+k);b.setAttribute("aria-selected",S.tab===k?"true":"false");
+    var label={check:"Check-in",spikes:"Spikes",evening:"Evening",history:"History"}[k];
+    var dot="";
+    if(S.day&&k==="check"&&dayHasCheck(S.day))dot='<span class="dot"></span>';
+    if(S.day&&k==="spikes"&&S.day.spikes.length)label+=" ("+S.day.spikes.length+")";
+    if(S.day&&k==="evening"&&dayHasEve(S.day))dot='<span class="dot"></span>';
+    b.innerHTML=label+dot;
+  });
+}
+function renderMain(){
+  var y=window.scrollY;var html;
+  if(S.tab==="history"){html=viewHistory()}
+  else if(S.loading||!S.day){html='<p class="muted pad">Loading this day&hellip;'+(S.slow?" Your saved data is taking a while to respond. Keep this open and it will appear when it connects.":"")+'</p>'+(S.tab==="spikes"?'<section class="card"><h2>Right now</h2>'+factsBlock()+'<ol class="steps"><li>Breathe: in for 4, out for 6.</li><li>No scanning, questioning, or going quiet. Wait 10 minutes.</li></ol></section>':"")}
+  else html=S.tab==="check"?viewCheck():S.tab==="spikes"?viewSpikes():viewEvening();
+  $("main").innerHTML=html;
+  window.scrollTo(0,y);
+}
+function render(){renderHeader();renderTabs();renderMain()}
+
+/* ---------- events ---------- */
+function setTab(k){
+  if(S.tab===k)return;
+  flush();S.tab=k;S.pendingDel=null;stopPacer();render();window.scrollTo(0,0);
+  if(k==="history")loadHist();
+}
+document.querySelector("#tabs").addEventListener("click",function(ev){var b=ev.target.closest("[data-tab]");if(b)setTab(b.getAttribute("data-tab"))});
+$("prev").addEventListener("click",function(){gotoDate(addDays(S.date,-1))});
+$("next").addEventListener("click",function(){if(S.date<todayStr())gotoDate(addDays(S.date,1))});
+$("spiking").addEventListener("click",function(){
+  if(S.date!==todayStr()||S.tab!=="spikes")gotoDate(todayStr(),"spikes");
+  else window.scrollTo(0,0);
+});
+
+var main=$("main");
+main.addEventListener("input",function(ev){
+  var el=ev.target.closest("[data-bind]");if(!el)return;
+  var p=el.getAttribute("data-bind");setPath(p,el.value);
+  if(isDayPath(p))touch();
+});
+main.addEventListener("change",function(ev){
+  var el=ev.target.closest("[data-check]");if(!el)return;
+  setPath(el.getAttribute("data-check"),el.checked);touch(150);renderTabs();
+});
+main.addEventListener("click",function(ev){
+  var t=ev.target;var b;
+  if((b=t.closest("[data-scale]"))){
+    var p=b.getAttribute("data-scale"),v=b.getAttribute("data-v");
+    setPath(p,v===""?null:Number(v));if(isDayPath(p))touch(150);renderMain();renderTabs();return;
+  }
+  if((b=t.closest("[data-seg]"))){
+    var p2=b.getAttribute("data-seg"),v2=b.getAttribute("data-v");
+    var cur=p2.split(".").reduce(function(o,k,i,a){return o==null?o:(i===0&&(a[0]==="form"||a[0]==="fx")?S[k]:(i===0?S.day[k]:o[k]))},null);
+    setPath(p2,cur===v2?"":v2);if(isDayPath(p2))touch(150);renderMain();renderTabs();return;
+  }
+  if((b=t.closest("[data-chip]"))){
+    var u=b.getAttribute("data-chip");var i=S.form.urge.indexOf(u);
+    if(i>-1)S.form.urge.splice(i,1);else S.form.urge.push(u);
+    renderMain();return;
+  }
+  if((b=t.closest("[data-act]"))){
+    var a=b.getAttribute("data-act");
+    if(a==="editfacts"){S.fx={editing:true,facts:S.facts,sentence:S.sentence};renderMain();return}
+    if(a==="cancelfacts"){S.fx.editing=false;renderMain();return}
+    if(a==="savefacts"){
+      var nf=S.fx.facts.trim()?S.fx.facts:DEFAULT_FACTS,ns=S.fx.sentence.trim()?S.fx.sentence.trim():DEFAULT_SENTENCE;
+      S.facts=nf;S.sentence=ns;S.fx.editing=false;renderMain();
+      store.set("settings",{facts:nf,sentence:ns}).then(function(){toast("Saved")},function(){toast("Could not save your note")});return;
+    }
+    if(a==="pacer"){if(pacer)stopPacer();else startPacer();return}
+    if(a==="savespike"){
+      var f=S.form;
+      if(!f.trigger.trim()&&!f.thought.trim()&&f.before==null&&!f.did.trim()){toast("Add a trigger, thought, or peak first");return}
+      var sp={id:f.id||("s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),time:f.time||nowHM(),trigger:f.trigger.trim(),thought:f.thought.trim(),urge:f.urge.slice(),did:f.did.trim(),outcome:f.outcome,before:f.before,after:f.after,m:new Date().toISOString()};
+      var idx=S.day.spikes.findIndex(function(x){return x.id===sp.id});
+      if(idx>-1)S.day.spikes[idx]=sp;else S.day.spikes.push(sp);
+      S.day.spikes.sort(function(x,y){return x.time<y.time?-1:x.time>y.time?1:0});
+      S.form=blankForm();touch(100);render();toast(idx>-1?"Spike updated":"Spike logged");return;
+    }
+    if(a==="cancelspike"){S.form=blankForm();renderMain();return}
+    if(a==="editspike"){
+      var id=b.getAttribute("data-id");var s=S.day.spikes.find(function(x){return x.id===id});
+      if(s){S.form=Object.assign(blankForm(),clone(s));renderMain();var fe=$("spikeform");if(fe)fe.scrollIntoView()}
+      return;
+    }
+    if(a==="delspike"){
+      var did=b.getAttribute("data-id");
+      if(S.pendingDel===did){S.day.spikes=S.day.spikes.filter(function(x){return x.id!==did});S.day.deleted=(S.day.deleted||[]).concat(did).slice(-200);S.pendingDel=null;touch(100);render();toast("Spike deleted")}
+      else{S.pendingDel=did;renderMain();clearTimeout(main._dt);main._dt=setTimeout(function(){if(S.pendingDel===did){S.pendingDel=null;renderMain()}},4000)}
+      return;
+    }
+    if(a==="copybackup"){
+      (async function(){
+        try{
+          await flushNow();var days=await store.list();
+          var text=JSON.stringify({app:"daily-practice-log",version:1,exportedAt:new Date().toISOString(),settings:{facts:S.facts,sentence:S.sentence},days:days});
+          S.bk.text=text;S.bk.msg="Backup ready. "+days.length+" "+(days.length===1?"day":"days")+" included.";
+          try{await navigator.clipboard.writeText(text);S.bk.msg+=" Copied to your clipboard."}catch(e){S.bk.msg+=" Copying was blocked, so select all the text above and copy it yourself."}
+        }catch(e){S.bk.msg="Could not build the backup."}
+        renderMain();
+      })();return;
+    }
+    if(a==="restorebackup"){
+      (async function(){
+        try{
+          var data=JSON.parse(S.bk.text);
+          if(!data||data.app!=="daily-practice-log"||!Array.isArray(data.days))throw new Error("bad");
+          var n=0;
+          for(var i=0;i<data.days.length;i++){
+            var d=data.days[i];if(!d||typeof d.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.date))continue;
+            var have=await store.get("day-"+d.date);
+            if(!have||!have.updatedAt||(d.updatedAt&&d.updatedAt>have.updatedAt)){await store.set("day-"+d.date,normalize(d,d.date));n++}
+          }
+          if(data.settings&&typeof data.settings.facts==="string"&&data.settings.facts.trim()){S.facts=data.settings.facts;if(typeof data.settings.sentence==="string"&&data.settings.sentence.trim())S.sentence=data.settings.sentence;await store.set("settings",{facts:S.facts,sentence:S.sentence})}
+          S.bk.msg="Restored "+n+" "+(n===1?"day":"days")+". Newer entries on this device were kept.";
+          var cur=await store.get("day-"+S.date);S.day=normalize(cur,S.date);
+          S.hist=await store.list();
+        }catch(e){S.bk.msg="That text is not a valid backup."}
+        render();
+      })();return;
+    }
+    if(a==="openday"){gotoDate(b.getAttribute("data-date"),"check");return}
+  }
+});
+
+/* ---------- start ---------- */
+render();
+setTimeout(function(){S.slow=true;if(S.loading)renderMain()},10000);
+(async function(){
+  await store.init();
+  loadSettings();
+  await loadDay(S.date);
+})();
+})();
+</script>
+</body>
+</html>
